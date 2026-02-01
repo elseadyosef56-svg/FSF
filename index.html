@@ -1,0 +1,625 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  Menu, X, Globe, Smartphone, Laptop, 
+  Palette, BookOpen, QrCode, FileText, 
+  Send, ChevronRight, Star, ArrowRight,
+  CheckCircle, MapPin, Phone
+} from 'lucide-react';
+
+// --- Types & Interfaces ---
+
+type Language = 'en' | 'ar';
+
+interface Service {
+  id: string;
+  icon: React.ReactNode;
+  title: { en: string; ar: string };
+  desc: { en: string; ar: string };
+  priceBadge: { en: string; ar: string };
+  image: string; // URL for the realistic image
+  rating: number;
+}
+
+interface Course {
+  id: string;
+  title: { en: string; ar: string };
+  desc: { en: string; ar: string };
+  image: string;
+}
+
+interface TranslationStructure {
+  nav: {
+    home: string;
+    services: string;
+    courses: string;
+    contact: string;
+    orderNow: string;
+  };
+  hero: {
+    title: string;
+    subtitle: string;
+    ctaBrows: string;
+    ctaWhatsapp: string;
+  };
+  services: {
+    title: string;
+    subtitle: string;
+    details: string;
+    order: string;
+  };
+  courses: {
+    title: string;
+    register: string;
+    deviceLabel: string;
+    phone: string;
+    computer: string;
+  };
+  contact: {
+    title: string;
+    subtitle: string;
+    namePlaceholder: string;
+    phonePlaceholder: string;
+    subjectPlaceholder: string;
+    detailsPlaceholder: string;
+    submit: string;
+  };
+  modal: {
+    titleService: string;
+    titleCourse: string;
+    titleContact: string;
+    sendWhatsapp: string;
+    cancel: string;
+  };
+  footer: {
+    rights: string;
+  };
+}
+
+// --- Data & Content ---
+
+const IMAGES = {
+  hero: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&q=80&w=2070", // Cyberpunk/Tech desk
+  web: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&q=80&w=800", // Laptop coding
+  qr: "https://images.unsplash.com/photo-1595079676339-1534801fafde?auto=format&fit=crop&q=80&w=800", // QR Code concept
+  card: "https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&q=80&w=800", // Business cards
+  cv: "https://images.unsplash.com/photo-1586281380349-632531db7ed4?auto=format&fit=crop&q=80&w=800", // Resume/Paper
+  uiux: "https://images.unsplash.com/photo-1551650975-87deedd944c3?auto=format&fit=crop&q=80&w=800", // Mobile Interface
+  ebook: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=800", // Ebook/Tablet
+  logo: "https://images.unsplash.com/photo-1626785774573-4b799312c95d?auto=format&fit=crop&q=80&w=800", // 3D Logo vibe
+  aiCourse: "https://images.unsplash.com/photo-1677442136019-21780ecad995?auto=format&fit=crop&q=80&w=800", // AI Brain
+  webCourse: "https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&q=80&w=800", // Web Course
+};
+
+const TRANSLATIONS: Record<Language, TranslationStructure> = {
+  en: {
+    nav: { home: 'Home', services: 'Services', courses: 'Courses', contact: 'Contact', orderNow: 'Order Now' },
+    hero: { 
+      title: 'Professional Digital Services Store', 
+      subtitle: 'Elevate your brand with elite Web Design, UI/UX, and Digital Solutions.', 
+      ctaBrows: 'Browse Services', 
+      ctaWhatsapp: 'WhatsApp' 
+    },
+    services: { title: 'Our Services', subtitle: 'Premium Quality Deliverables', details: 'Details', order: 'Order Now' },
+    courses: { title: 'Academy', register: 'Register Now', deviceLabel: 'Learning Device', phone: 'Phone', computer: 'Computer' },
+    contact: { title: 'Get in Touch', subtitle: 'Tripoli, Libya', namePlaceholder: 'Full Name', phonePlaceholder: 'Phone Number', subjectPlaceholder: 'Subject', detailsPlaceholder: 'Additional Details...', submit: 'Send Message' },
+    modal: { titleService: 'Order Service', titleCourse: 'Course Registration', titleContact: 'Contact Us', sendWhatsapp: 'Send via WhatsApp', cancel: 'Cancel' },
+    footer: { rights: 'All Rights Reserved.' }
+  },
+  ar: {
+    nav: { home: 'الرئيسية', services: 'خدماتنا', courses: 'الدورات', contact: 'تواصل معنا', orderNow: 'اطلب الآن' },
+    hero: { 
+      title: 'متجر خدمات رقمية احترافية', 
+      subtitle: 'ارتقِ بعلامتك التجارية مع خدمات تصميم المواقع، الهوية البصرية، والحلول الرقمية.', 
+      ctaBrows: 'تصفح الخدمات', 
+      ctaWhatsapp: 'واتساب' 
+    },
+    services: { title: 'خدماتنا', subtitle: 'جودة عالمية وتسليم احترافي', details: 'تفاصيل', order: 'اطلب الخدمة' },
+    courses: { title: 'الأكاديمية', register: 'سجل الآن', deviceLabel: 'جهاز التعلم المفضل', phone: 'هاتف ذكي', computer: 'كمبيوتر' },
+    contact: { title: 'تواصل معنا', subtitle: 'طرابلس، ليبيا', namePlaceholder: 'الاسم الكامل', phonePlaceholder: 'رقم الهاتف', subjectPlaceholder: 'الموضوع', detailsPlaceholder: 'تفاصيل إضافية...', submit: 'إرسال رسالة' },
+    modal: { titleService: 'طلب خدمة', titleCourse: 'تسجيل في دورة', titleContact: 'نموذج تواصل', sendWhatsapp: 'إرسال عبر واتساب', cancel: 'إلغاء' },
+    footer: { rights: 'جميع الحقوق محفوظة.' }
+  }
+};
+
+const SERVICES: Service[] = [
+  { id: 'web', icon: <Laptop />, title: { en: 'Web Design & Dev', ar: 'تصميم وتطوير المواقع' }, desc: { en: 'Modern, responsive websites using Next.js.', ar: 'مواقع عصرية متجاوبة بأحدث التقنيات.' }, priceBadge: { en: 'Best Seller', ar: 'الأكثر طلباً' }, image: IMAGES.web, rating: 5 },
+  { id: 'qr', icon: <QrCode />, title: { en: 'Professional QR Codes', ar: 'إنشاء باركود احترافي' }, desc: { en: 'Custom branded QR codes for menu & business.', ar: 'باركود مخصص للقوائم والأعمال.' }, priceBadge: { en: 'Fast', ar: 'سريع' }, image: IMAGES.qr, rating: 5 },
+  { id: 'card', icon: <FileText />, title: { en: 'Business Cards', ar: 'بطاقات أعمال' }, desc: { en: 'Luxury printable designs.', ar: 'تصاميم فاخرة جاهزة للطباعة.' }, priceBadge: { en: 'Premium', ar: 'مميز' }, image: IMAGES.card, rating: 4.8 },
+  { id: 'cv', icon: <FileText />, title: { en: 'CV / Resume Design', ar: 'تصميم سيرة ذاتية' }, desc: { en: 'ATS-friendly professional resumes.', ar: 'سير ذاتية احترافية مقبولة عالمياً.' }, priceBadge: { en: 'New', ar: 'جديد' }, image: IMAGES.cv, rating: 4.9 },
+  { id: 'uiux', icon: <Smartphone />, title: { en: 'UI/UX Mobile Apps', ar: 'واجهات تطبيقات' }, desc: { en: 'User-centric app interfaces.', ar: 'واجهات مستخدم تركز على التجربة.' }, priceBadge: { en: 'High End', ar: 'راقي' }, image: IMAGES.uiux, rating: 5 },
+  { id: 'ebook', icon: <BookOpen />, title: { en: 'E-Book Creation', ar: 'تنسيق كتب إلكترونية' }, desc: { en: 'Cover design and formatting.', ar: 'تصميم أغلفة وتنسيق داخلي.' }, priceBadge: { en: 'Standard', ar: 'قياسي' }, image: IMAGES.ebook, rating: 4.7 },
+  { id: 'logo', icon: <Palette />, title: { en: 'Pro Logo Design', ar: 'تصميم شعارات' }, desc: { en: 'Vector logos with identity guide.', ar: 'شعارات فيكتور مع دليل الهوية.' }, priceBadge: { en: 'Creative', ar: 'إبداعي' }, image: IMAGES.logo, rating: 5 },
+];
+
+const COURSES: Course[] = [
+  { id: 'ai-course', title: { en: 'How to Use AI in Daily Life', ar: 'كيف تستخدم الذكاء الاصطناعي في حياتنا اليومية' }, desc: { en: 'Master ChatGPT & Midjourney.', ar: 'احترف أدوات الذكاء الاصطناعي.' }, image: IMAGES.aiCourse },
+  { id: 'web-course', title: { en: 'Website Creation from Scratch', ar: 'دورة إنشاء المواقع من الصفر' }, desc: { en: 'Learn HTML, CSS, JS & React.', ar: 'تعلم البرمجة من الأساسيات.' }, image: IMAGES.webCourse },
+];
+
+// --- Sub-Components ---
+
+const TechBackground = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    const particles: { x: number; y: number; vx: number; vy: number; size: number }[] = [];
+    const particleCount = 40;
+
+    for (let i = 0; i < particleCount; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.5,
+        vy: (Math.random() - 0.5) * 0.5,
+        size: Math.random() * 2,
+      });
+    }
+
+    const animate = () => {
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.1)'; // Cyan faint
+      
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0) p.x = width;
+        if (p.x > width) p.x = 0;
+        if (p.y < 0) p.y = height;
+        if (p.y > height) p.y = 0;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Draw subtle grid lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.lineWidth = 1;
+      const gridSize = 100;
+      
+      for (let x = 0; x <= width; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+
+      requestAnimationFrame(animate);
+    };
+
+    animate();
+
+    const handleResize = () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  return <canvas ref={canvasRef} className="fixed inset-0 z-0 pointer-events-none" />;
+};
+
+// --- Main Application Component ---
+
+export default function App() {
+  const [lang, setLang] = useState<Language>('ar');
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [modalState, setModalState] = useState<{
+    isOpen: boolean;
+    type: 'service' | 'course' | 'contact' | null;
+    data: any | null;
+  }>({ isOpen: false, type: null, data: null });
+
+  // Form States
+  const [formData, setFormData] = useState({
+    name: '',
+    phone: '',
+    details: '',
+    device: 'Phone' // for course
+  });
+
+  const t = TRANSLATIONS[lang];
+  const isRTL = lang === 'ar';
+
+  const toggleLang = () => {
+    setLang(prev => prev === 'en' ? 'ar' : 'en');
+    document.documentElement.dir = lang === 'en' ? 'rtl' : 'ltr'; // Toggle opposite for next render
+  };
+
+  const handleOpenModal = (type: 'service' | 'course' | 'contact', data: any = null) => {
+    setModalState({ isOpen: true, type, data });
+    setFormData({ name: '', phone: '', details: '', device: 'Phone' });
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const phone = '218915166502';
+    let text = '';
+
+    if (modalState.type === 'service') {
+      text = `*New Order - Yosef.store*\n\n*Name:* ${formData.name}\n*Phone:* ${formData.phone}\n*Service:* ${isRTL ? modalState.data.title.ar : modalState.data.title.en}\n*Details:* ${formData.details}\n*Lang:* ${lang.toUpperCase()}`;
+    } else if (modalState.type === 'course') {
+      text = `*Course Registration - Yosef.store*\n\n*Name:* ${formData.name}\n*Phone:* ${formData.phone}\n*Course:* ${isRTL ? modalState.data.title.ar : modalState.data.title.en}\n*Device:* ${formData.device}\n*Lang:* ${lang.toUpperCase()}`;
+    } else {
+      text = `*Contact Inquiry - Yosef.store*\n\n*Name:* ${formData.name}\n*Phone:* ${formData.phone}\n*Subject:* ${formData.details}\n*Lang:* ${lang.toUpperCase()}`;
+    }
+
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+    setModalState({ isOpen: false, type: null, data: null });
+  };
+
+  return (
+    <div 
+      className={`min-h-screen bg-slate-950 text-white font-sans selection:bg-cyan-500/30 overflow-x-hidden ${isRTL ? 'text-right' : 'text-left'}`}
+      dir={isRTL ? 'rtl' : 'ltr'}
+    >
+      {/* Dynamic Font Loading for Arabic */}
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;600;800&display=swap');
+        body { font-family: ${isRTL ? "'Cairo', sans-serif" : "'Inter', sans-serif"}; }
+        .glass-panel { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .glass-card { background: linear-gradient(145deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.05); }
+        .text-glow { text-shadow: 0 0 20px rgba(34, 211, 238, 0.5); }
+      `}</style>
+
+      <TechBackground />
+
+      {/* --- Navbar --- */}
+      <nav className="fixed top-0 left-0 right-0 z-50 glass-panel border-b-0 border-b-slate-800/50 h-20 flex items-center">
+        <div className="container mx-auto px-4 md:px-8 flex justify-between items-center h-full">
+          <div className="text-2xl font-black tracking-tighter bg-gradient-to-r from-cyan-400 to-purple-500 bg-clip-text text-transparent cursor-pointer">
+            Yosef.store
+          </div>
+
+          {/* Desktop Nav */}
+          <div className="hidden md:flex items-center gap-8">
+            {[
+              { id: 'home', label: t.nav.home },
+              { id: 'services', label: t.nav.services },
+              { id: 'courses', label: t.nav.courses },
+              { id: 'contact', label: t.nav.contact },
+            ].map((link) => (
+              <a 
+                key={link.id} 
+                href={`#${link.id}`} 
+                className="text-sm font-medium text-slate-300 hover:text-cyan-400 transition-colors"
+              >
+                {link.label}
+              </a>
+            ))}
+          </div>
+
+          <div className="hidden md:flex items-center gap-4">
+            <button 
+              onClick={toggleLang}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800/50 hover:bg-slate-700/50 border border-slate-700 transition-all text-xs font-bold text-slate-300"
+            >
+              <Globe size={14} />
+              {lang === 'en' ? 'AR' : 'EN'}
+            </button>
+            <button className="px-5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition-all shadow-[0_0_15px_rgba(6,182,212,0.5)] hover:shadow-[0_0_25px_rgba(6,182,212,0.7)]">
+              {t.nav.orderNow}
+            </button>
+          </div>
+
+          {/* Mobile Menu Toggle */}
+          <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="md:hidden text-slate-300">
+            {isMenuOpen ? <X /> : <Menu />}
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile Menu Overlay */}
+      {isMenuOpen && (
+        <div className="fixed inset-0 z-40 bg-slate-950/95 backdrop-blur-xl pt-24 px-6 flex flex-col gap-6 md:hidden">
+           {[
+              { id: 'home', label: t.nav.home },
+              { id: 'services', label: t.nav.services },
+              { id: 'courses', label: t.nav.courses },
+              { id: 'contact', label: t.nav.contact },
+            ].map((link) => (
+              <a 
+                key={link.id} 
+                href={`#${link.id}`} 
+                onClick={() => setIsMenuOpen(false)}
+                className="text-2xl font-bold text-slate-300 border-b border-slate-800 pb-4"
+              >
+                {link.label}
+              </a>
+            ))}
+             <button 
+              onClick={() => { toggleLang(); setIsMenuOpen(false); }}
+              className="flex items-center gap-2 text-cyan-400 font-bold text-lg"
+            >
+              <Globe size={20} />
+              {lang === 'en' ? 'Switch to Arabic' : 'تغيير للإنجليزية'}
+            </button>
+        </div>
+      )}
+
+      {/* --- Hero Section --- */}
+      <section id="home" className="relative pt-32 pb-20 md:pt-48 md:pb-32 px-4 z-10">
+        <div className="container mx-auto grid md:grid-cols-2 gap-12 items-center">
+          <div className={`space-y-6 ${isRTL ? 'md:order-last' : ''}`}>
+            <div className="inline-block px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-bold uppercase tracking-widest mb-2">
+              {isRTL ? 'متجر يوسف للخدمات الرقمية' : 'Yosef Digital Store'}
+            </div>
+            <h1 className="text-4xl md:text-6xl font-black leading-tight">
+              {t.hero.title}
+              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-400 animate-pulse mt-2">
+                Yosef.store
+              </span>
+            </h1>
+            <p className="text-slate-400 text-lg md:text-xl leading-relaxed max-w-lg">
+              {t.hero.subtitle}
+            </p>
+            <div className="flex flex-wrap gap-4 pt-4">
+              <a href="#services" className="px-8 py-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold transition-all flex items-center gap-2">
+                {t.hero.ctaBrows}
+                <ArrowRight size={18} className={isRTL ? 'rotate-180' : ''} />
+              </a>
+              <a href={`https://wa.me/218915166502`} target="_blank" rel="noreferrer" className="px-8 py-3 rounded-lg bg-green-600 hover:bg-green-500 text-white font-bold transition-all flex items-center gap-2 shadow-lg shadow-green-900/50">
+                <Send size={18} />
+                {t.hero.ctaWhatsapp}
+              </a>
+            </div>
+          </div>
+          
+          {/* Realistic Hero Image with Glass Card Overlay */}
+          <div className="relative group">
+            <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-purple-600 rounded-2xl blur opacity-30 group-hover:opacity-50 transition duration-1000"></div>
+            <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-slate-700/50 bg-slate-900">
+               <img 
+                 src={IMAGES.hero} 
+                 alt="Workspace" 
+                 className="w-full h-[400px] object-cover opacity-90 group-hover:scale-105 transition duration-700" 
+               />
+               <div className="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-slate-950 to-transparent">
+                  <div className="flex items-center gap-4">
+                     <div className="h-12 w-12 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center">
+                        <Laptop className="text-cyan-400" />
+                     </div>
+                     <div>
+                        <div className="text-sm font-bold text-white">Project: E-Commerce UI</div>
+                        <div className="text-xs text-green-400 flex items-center gap-1">
+                          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                          Online
+                        </div>
+                     </div>
+                  </div>
+               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- Services Section --- */}
+      <section id="services" className="py-20 bg-slate-900/30 border-y border-white/5 relative z-10">
+        <div className="container mx-auto px-4">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-5xl font-black mb-4">{t.services.title}</h2>
+            <div className="h-1 w-20 bg-gradient-to-r from-cyan-500 to-purple-500 mx-auto rounded-full"></div>
+            <p className="text-slate-400 mt-4">{t.services.subtitle}</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+            {SERVICES.map((service, idx) => (
+              <div 
+                key={service.id}
+                className="group glass-card rounded-2xl p-0 overflow-hidden hover:translate-y-[-10px] transition-all duration-500 hover:shadow-[0_10px_40px_rgba(0,0,0,0.5)] hover:border-cyan-500/30 flex flex-col"
+              >
+                {/* Image Area */}
+                <div className="h-48 relative overflow-hidden">
+                  <div className="absolute top-3 right-3 z-10 bg-cyan-500/90 text-slate-950 text-xs font-bold px-2 py-1 rounded backdrop-blur-sm">
+                    {isRTL ? service.priceBadge.ar : service.priceBadge.en}
+                  </div>
+                  <img src={service.image} alt="Service" className="w-full h-full object-cover transition duration-700 group-hover:scale-110" />
+                  <div className="absolute inset-0 bg-slate-950/40 group-hover:bg-slate-950/0 transition-all duration-500"></div>
+                </div>
+
+                {/* Content Area */}
+                <div className="p-6 flex-1 flex flex-col">
+                  <div className="mb-3 flex items-center gap-2 text-cyan-400">
+                    {service.icon}
+                    <div className="flex text-yellow-500 text-xs gap-0.5">
+                      {[...Array(5)].map((_, i) => (
+                         <Star key={i} size={10} fill={i < Math.floor(service.rating) ? "currentColor" : "none"} />
+                      ))}
+                    </div>
+                  </div>
+                  <h3 className="text-xl font-bold mb-2 text-white group-hover:text-cyan-400 transition-colors">
+                    {isRTL ? service.title.ar : service.title.en}
+                  </h3>
+                  <p className="text-slate-400 text-sm mb-6 line-clamp-2">
+                    {isRTL ? service.desc.ar : service.desc.en}
+                  </p>
+                  
+                  <div className="mt-auto flex gap-3">
+                    <button 
+                      onClick={() => handleOpenModal('service', service)}
+                      className="flex-1 py-2 rounded-lg bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 border border-slate-700 hover:border-cyan-500 transition-all text-sm font-bold"
+                    >
+                      {t.services.order}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- Courses Section --- */}
+      <section id="courses" className="py-20 relative z-10">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-col md:flex-row justify-between items-end mb-12">
+            <div>
+              <h2 className="text-3xl md:text-5xl font-black mb-2">{t.courses.title}</h2>
+              <p className="text-slate-400 max-w-lg">Learn the skills of tomorrow, today.</p>
+            </div>
+          </div>
+
+          <div className="grid md:grid-cols-2 gap-8">
+            {COURSES.map((course) => (
+              <div key={course.id} className="glass-panel rounded-3xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 md:items-start group border border-slate-800 hover:border-purple-500/50 transition-colors">
+                <div className="w-full md:w-48 h-48 rounded-2xl overflow-hidden shrink-0 shadow-lg">
+                  <img src={course.image} alt="Course" className="w-full h-full object-cover group-hover:scale-110 transition duration-700" />
+                </div>
+                <div className="flex-1 text-center md:text-start">
+                  <div className="inline-block px-2 py-0.5 bg-purple-500/10 text-purple-400 text-xs font-bold rounded mb-3">
+                    ONLINE COURSE
+                  </div>
+                  <h3 className="text-2xl font-bold mb-3">{isRTL ? course.title.ar : course.title.en}</h3>
+                  <p className="text-slate-400 mb-6">{isRTL ? course.desc.ar : course.desc.en}</p>
+                  <button 
+                    onClick={() => handleOpenModal('course', course)}
+                    className="px-6 py-2.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-purple-900/30 transition-all w-full md:w-auto"
+                  >
+                    {t.courses.register}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* --- Contact Section --- */}
+      <section id="contact" className="py-20 bg-slate-900 border-t border-slate-800 relative z-10">
+        <div className="container mx-auto px-4 max-w-4xl">
+           <div className="glass-card rounded-3xl p-8 md:p-12 shadow-2xl">
+             <div className="text-center mb-10">
+               <h2 className="text-3xl font-black mb-2">{t.contact.title}</h2>
+               <p className="text-slate-400 flex items-center justify-center gap-2">
+                 <MapPin size={16} className="text-cyan-400" />
+                 {t.contact.subtitle}
+               </p>
+               <div className="flex items-center justify-center gap-2 mt-2 font-mono text-lg text-cyan-400">
+                 <Phone size={16} /> 0915166502
+               </div>
+             </div>
+
+             <form onSubmit={(e) => { e.preventDefault(); handleOpenModal('contact'); }} className="space-y-4">
+                <div className="grid md:grid-cols-2 gap-4">
+                  <input type="text" placeholder={t.contact.namePlaceholder} className="w-full bg-slate-950/50 border border-slate-700 rounded-lg px-4 py-3 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 transition-all" onChange={(e) => setFormData({...formData, name: e.target.value})} required />
+                  <input type="tel" placeholder={t.contact.phonePlaceholder} className="w-full bg-slate-950/50 border border-slate-700 rounded-lg px-4 py-3 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 transition-all" onChange={(e) => setFormData({...formData, phone: e.target.value})} required />
+                </div>
+                <input type="text" placeholder={t.contact.subjectPlaceholder} className="w-full bg-slate-950/50 border border-slate-700 rounded-lg px-4 py-3 focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500 transition-all" onChange={(e) => setFormData({...formData, details: e.target.value})} required />
+                <button type="submit" className="w-full py-4 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-lg shadow-[0_0_20px_rgba(6,182,212,0.4)] transition-all flex items-center justify-center gap-2">
+                  <Send size={20} />
+                  {t.contact.submit}
+                </button>
+             </form>
+           </div>
+        </div>
+      </section>
+
+      {/* --- Footer --- */}
+      <footer className="py-8 bg-slate-950 border-t border-slate-900 text-center relative z-10">
+        <div className="text-2xl font-black bg-gradient-to-r from-cyan-600 to-purple-600 bg-clip-text text-transparent opacity-50 mb-4">
+          Yosef.store
+        </div>
+        <p className="text-slate-600 text-sm">{t.footer.rights} &copy; {new Date().getFullYear()}</p>
+      </footer>
+
+      {/* --- Universal Modal --- */}
+      {modalState.isOpen && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={() => setModalState({ ...modalState, isOpen: false })}></div>
+          
+          <div className={`relative w-full max-w-lg glass-card rounded-2xl shadow-2xl p-6 md:p-8 animate-in fade-in zoom-in duration-300 ${isRTL ? 'text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
+            <button 
+              onClick={() => setModalState({ ...modalState, isOpen: false })}
+              className={`absolute top-4 text-slate-400 hover:text-white transition-colors ${isRTL ? 'left-4' : 'right-4'}`}
+            >
+              <X size={24} />
+            </button>
+
+            <h3 className="text-2xl font-bold mb-1">
+              {modalState.type === 'service' ? t.modal.titleService : modalState.type === 'course' ? t.modal.titleCourse : t.modal.titleContact}
+            </h3>
+            {modalState.data && (
+               <p className="text-cyan-400 mb-6 font-medium">
+                 {isRTL ? modalState.data.title.ar : modalState.data.title.en}
+               </p>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4 mt-6">
+              <div>
+                <label className="block text-xs uppercase font-bold text-slate-500 mb-1 tracking-wider">{t.contact.namePlaceholder}</label>
+                <input 
+                  type="text" 
+                  value={formData.name}
+                  onChange={e => setFormData({...formData, name: e.target.value})}
+                  className="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-3 focus:border-cyan-500 outline-none text-white"
+                  required 
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase font-bold text-slate-500 mb-1 tracking-wider">{t.contact.phonePlaceholder}</label>
+                <input 
+                  type="tel" 
+                  value={formData.phone}
+                  onChange={e => setFormData({...formData, phone: e.target.value})}
+                  className="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-3 focus:border-cyan-500 outline-none text-white"
+                  required 
+                />
+              </div>
+
+              {modalState.type === 'course' && (
+                <div>
+                   <label className="block text-xs uppercase font-bold text-slate-500 mb-1 tracking-wider">{t.courses.deviceLabel}</label>
+                   <div className="grid grid-cols-2 gap-3">
+                      {['Phone', 'Computer'].map((device) => (
+                        <button
+                          key={device}
+                          type="button"
+                          onClick={() => setFormData({...formData, device})}
+                          className={`py-3 rounded-lg border text-sm font-bold flex items-center justify-center gap-2 transition-all ${formData.device === device ? 'bg-cyan-500/20 border-cyan-500 text-cyan-400' : 'bg-slate-900/50 border-slate-700 text-slate-400'}`}
+                        >
+                          {device === 'Phone' ? <Smartphone size={16} /> : <Laptop size={16} />}
+                          {device === 'Phone' ? t.courses.phone : t.courses.computer}
+                        </button>
+                      ))}
+                   </div>
+                </div>
+              )}
+
+              {(modalState.type === 'service' || modalState.type === 'contact') && (
+                <div>
+                  <label className="block text-xs uppercase font-bold text-slate-500 mb-1 tracking-wider">{t.contact.detailsPlaceholder}</label>
+                  <textarea 
+                    rows={3}
+                    value={formData.details}
+                    onChange={e => setFormData({...formData, details: e.target.value})}
+                    className="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-3 focus:border-cyan-500 outline-none text-white resize-none"
+                  ></textarea>
+                </div>
+              )}
+
+              <button 
+                type="submit" 
+                className="w-full py-4 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-lg shadow-lg shadow-green-900/50 transition-all flex items-center justify-center gap-2 mt-4"
+              >
+                <Send size={20} />
+                {t.modal.sendWhatsapp}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
